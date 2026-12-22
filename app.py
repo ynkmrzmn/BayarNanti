@@ -51,6 +51,20 @@ DEFAULT_SAMPLE = next((i for i, s in enumerate(SAMPLES) if s["score"] < ENGINE.c
 # The cost is set so that, before tax, the margin is the model's own policy margin (15%).
 DEFAULT_APR = 0.24
 DEFAULT_COST = round(DEFAULT_APR - ENGINE.model["policy"]["margin"], 4)
+
+
+def starting_margin(display):
+    """Net margin at the Strategy page's starting settings for this currency (its tax rate applied)."""
+    return DEFAULT_APR * (1 - display.currency.tax) - DEFAULT_COST
+
+
+def holdout_profit(display, approve):
+    """NT$ profit on the holdout customers whose score passes `approve`, at the Strategy page's starting
+    settings, so the Overview and the Strategy page always show the same figures."""
+    rows, m, l = HOLDOUT["rows"], starting_margin(display), ENGINE.model["policy"]["lgd"]
+    return sum((-l if y else m) * e for s, y, e in zip(rows["s"], rows["y"], rows["e"]) if approve(s))
+
+
 GLOSSARY = {(lang, level): glossary(ENGINE, lang, level) for lang in LANGS for level in LEVELS}
 # plain names for the four policies in metrics.json, in the order the notebook writes them
 POLICY_NAMES = ["Say yes to everyone", "Simple rule: no to anyone already late",
@@ -183,8 +197,12 @@ def label_filter(s):
 @app.get("/")
 def home():
     policies = list(METRICS["policies"].values())    # approve everyone, rule, scorecard, gradient boosting
-    return render_template("home.html", page="home", everyone=policies[0], scorecard=policies[2],
-                           metrics=METRICS, test_customers=HOLDOUT["n"])
+    # profits at the same starting settings as the Strategy page (the visitor's currency sets the tax)
+    everyone = dict(policies[0], profit=holdout_profit(g.display, lambda s: True))
+    scorecard = dict(policies[2], profit=holdout_profit(g.display, lambda s: s >= ENGINE.cutoff))
+    settings = {"apr": f"{DEFAULT_APR:.0%}", "tax": f"{g.display.currency.tax:.0%}", "cost": f"{DEFAULT_COST:.0%}"}
+    return render_template("home.html", page="home", everyone=everyone, scorecard=scorecard,
+                           settings=settings, metrics=METRICS, test_customers=HOLDOUT["n"])
 
 
 @app.get("/example")

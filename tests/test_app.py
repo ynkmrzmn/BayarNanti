@@ -153,3 +153,21 @@ def test_unknown_theme_is_ignored(client):
     assert "Set-Cookie" not in client.post("/theme", data={"theme": "neon", "next": "/"}).headers
     client.set_cookie("theme", "neon")
     assert b"data-theme" not in client.get("/").data
+
+
+@pytest.mark.parametrize("code", ["TWD", "MYR", "USD"])
+def test_overview_profits_match_the_strategy_page_starting_settings(client, code):
+    """The Overview's profit figures use the Strategy page's starting margin (with the currency's tax),
+    worked out here the way dashboard.js does it, so the two pages never disagree."""
+    import json
+    from app import ENGINE, HOLDOUT, dashboard_data
+    from creditapp.currency import Rates, display_for
+    display = display_for(code, Rates())
+    sim = dashboard_data(display, "en", "simple")
+    m = sim["meta"]["apr"] * (1 - sim["currency"]["tax"]) - sim["meta"]["cost"]
+    l, rows = sim["meta"]["lgd"], HOLDOUT["rows"]
+    profit = lambda ok: sum((-l if y else m) * e for s, y, e in zip(rows["s"], rows["y"], rows["e"]) if ok(s))
+    client.set_cookie("currency", code)
+    page = client.get("/").data.decode()
+    assert display.millions(profit(lambda s: s >= sim["meta"]["cutoff"]), 1) in page
+    assert display.millions(-profit(lambda s: True), 1) in page

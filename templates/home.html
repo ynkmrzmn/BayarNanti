@@ -31,6 +31,7 @@
       <div class="tile"><span class="tile-top"><span>{{ t("Lend to no one") }}</span><span class="chip no">{{ t("Earns nothing") }}</span></span><b class="num">{{ display.symbol }}0</b><small>{{ t("no risk, but no income either, and good customers leave") }}</small></div>
       <div class="tile is-current"><span class="tile-top"><span>{{ t("Lend wisely") }}</span><span class="chip ok">{{ t("This project") }}</span></span><b class="num">{{ scorecard.profit|millions(1) }}</b><small>{{ t("a profit: keep lending to the {k} in 100 customers most likely to pay back", k="%.0f"|format(scorecard.approval_rate * 100)) }}</small></div>
     </div>
+    <p class="note">{{ t("Profit assumes a {apr} interest rate, {tax} tax on interest and fees and a {cost} cost of lending: the same starting settings as the Strategy page, where you can change them.", apr=settings.apr, tax=settings.tax, cost=settings.cost) }}</p>
   </div>
 </section>
 

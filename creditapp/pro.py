@@ -28,6 +28,8 @@ PRO = {
     "Think of lending money to 100 friends. Most pay you back with a small thank-you; a few never do. The question is who you keep lending to. Below is what each choice would have made or lost on {n} real customers ({symbol}M = millions).":
         "Profit under three policies on the {n}-account holdout ({symbol}M = millions). Approve-all is loss-making because credit losses on defaulters outweigh the margin on performing accounts.",
     "Lend to everyone": "Approve all",
+    "Profit assumes a {apr} interest rate, {tax} tax on interest and fees and a {cost} cost of lending: the same starting settings as the Strategy page, where you can change them.":
+        "Profit at the Strategy page's starting assumptions: APR {apr}, tax on interest and fee income {tax}, cost of funds and servicing {cost}.",
     "Lend to no one": "Decline all",
     "Lend wisely": "Scorecard at break-even",
     "a loss: the few who never pay back cost more than everyone else earns":

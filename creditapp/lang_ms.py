@@ -569,6 +569,10 @@ MS.update({
     "Profit under three policies on the {n}-account holdout ({symbol}M = millions). Approve-all is loss-making because credit losses on defaulters outweigh the margin on performing accounts.":
         "Keuntungan bagi tiga polisi pada set holdout {n} akaun ({symbol}M = juta). Meluluskan semua mendatangkan kerugian kerana kerugian kredit daripada penggagal bayar melebihi margin akaun berprestasi.",
     "Approve all": "Luluskan semua",
+    "Profit assumes a {apr} interest rate, {tax} tax on interest and fees and a {cost} cost of lending: the same starting settings as the Strategy page, where you can change them.":
+        "Untung dikira dengan kadar faedah {apr}, cukai {tax} atas faedah dan yuran, dan kos pinjaman {cost}: tetapan permulaan yang sama seperti halaman Strategi, di mana anda boleh mengubahnya.",
+    "Profit at the Strategy page's starting assumptions: APR {apr}, tax on interest and fee income {tax}, cost of funds and servicing {cost}.":
+        "Keuntungan pada andaian permulaan halaman Strategi: APR {apr}, cukai atas pendapatan faedah dan fi {tax}, kos dana dan perkhidmatan {cost}.",
     "Decline all": "Tolak semua",
     "Scorecard at break-even": "Kad skor pada titik pulang modal",
     "credit losses exceed the margin earned on performing accounts": "kerugian kredit melebihi margin daripada akaun berprestasi",
