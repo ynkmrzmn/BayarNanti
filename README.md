@@ -2,7 +2,7 @@
 
 **A credit risk scorecard and lending strategy for BayarNanti, a buy now, pay later product, built on 24,000 real credit card customers.**
 
-[Live web app](https://bayar-nanti-five.vercel.app) · [Full analysis notebook](notebooks/credit_strategy.ipynb) · [Scorecard points table](outputs/scorecard.csv)
+[Live web app](https://bayarnanti.vercel.app) · [Full analysis notebook](notebooks/credit_strategy.ipynb) · [Scorecard points table](outputs/scorecard.csv)
 
 ![Profit by approval rate](reports/figures/05_profit_curves.png)
 
