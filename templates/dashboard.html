@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hint with context %}
+{% block title %}{{ t("Strategy simulator") }} · BayarNanti{% endblock %}
+{% block hero %}
+<header class="band">
+  <div class="wrap">
+    <p class="kicker">{{ t("Strategy simulator · results on {n} test customers the model never saw {h}", n="{:,}".format(sim.meta.n), h=hint("test")) }}</p>
+    <h1>{{ t("How strict should the lender be?") }}</h1>
+    <p class="finding">{{ t('Saying yes to everyone loses money. A simple "no to anyone already late" rule fixes most of that, and the scorecard does slightly better while explaining every decision. A more complex AI model only earns more when the company wants to approve almost everyone.') }}</p>
+    <div class="figs">
+      <div class="fig"><b id="f1">…</b><span>{{ t("Profit if we approve everyone, compared with the scorecard at your pass mark") }}</span></div>
+      <div class="fig"><b id="f2">…</b><span>{{ t("The scorecard's extra profit over the simple rule {h}, at your pass mark", h=hint("rule")) }}</span></div>
+      <div class="fig"><b id="f3" class="hot">…</b><span>{{ t("Extra profit from the AI model {h} when approving 90% of customers", h=hint("ai_model")) }}</span></div>
+    </div>
+    <p class="figs-note">{{ t("These figures follow the pass mark and settings below.") }}</p>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+<main>
+<section id="simulator">
+  <div class="wrap">
+    <h2>{{ t("Choose the pass mark, see what happens") }}</h2>
+    <p class="lede">{{ t("Everyone with a score {h} at or above the pass mark keeps their credit. Customers who pay back earn the lender interest; customers who don't cost it part of what they owe. Move the sliders to see the trade-off, or press the button to find the pass mark that earns the most.", h=hint("score")) }}</p>
+    <div class="controls">
+      <div class="ctl"><label for="cut"><span>{{ t("Pass mark (score cutoff) {h}", h=hint("cutoff")) }}</span><output id="cutOut" class="num"></output></label><input id="cut" type="range" min="460" max="565" step="1"><small id="cutNote"></small></div>
+      <div class="ctl"><label for="apr"><span>{{ t("Interest charged (APR) {h}", h=hint("apr")) }}</span><output id="aprOut" class="num"></output></label><input id="apr" type="range" min="5" max="60" step="1"><small>{{ t("A year, as a share of what the customer owes") }}</small></div>
+      <div class="ctl"><label for="tax"><span>{{ t("Tax on interest and fees {h}", h=hint("tax")) }}</span><output id="taxOut" class="num"></output></label><input id="tax" type="range" min="0" max="30" step="1"><small>{{ t("Default for {code}: {note} Check current rules.", code=display.code, note=t(display.currency.tax_note)) }}</small></div>
+      <div class="ctl"><label for="cost"><span>{{ t("Cost of lending {h}", h=hint("cost")) }}</span><output id="costOut" class="num"></output></label><input id="cost" type="range" min="0" max="30" step="1"><small id="marginNote"></small></div>
+      <div class="ctl"><label for="lgd"><span>{{ t("Lost if unpaid {h}", h=hint("loss")) }}</span><output id="lgdOut" class="num"></output></label><input id="lgd" type="range" min="20" max="100" step="5"><small>{{ t("Share of the unpaid balance never recovered") }}</small></div>
+      <div class="ctl actions"><button id="be" class="primary" type="button">{{ t("Find the best pass mark") }}</button><button id="reset" type="button">{{ t("Reset") }}</button></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span>{{ t("Customers approved") }}</span><b id="kA" class="num"></b><small id="kA2"></small></div>
+      <div class="kpi"><span>{{ t("Of those, how many miss a payment {h}", h=hint("default")) }}</span><b id="kB" class="num"></b><small id="kB2"></small></div>
+      <div class="kpi"><span>{{ t("Missed payments avoided") }}</span><b id="kC" class="num"></b><small id="kC2"></small></div>
+      <div class="kpi hot"><span>{{ t("Profit on the test customers") }}</span><b id="kD" class="num"></b><small id="kD2"></small></div>
+    </div>
+    <div class="charts">
+      <div class="chart" id="pc">
+        <h3>{{ t("Approving more people earns more, up to a point") }}</h3>
+        <p>{{ t("Read it left to right. On the left the lender is strict and only the safest customers get credit; on the right almost everyone does. Profit rises at first, peaks, then falls once the extra customers cost more in unpaid bills than they bring in. Below the zero line the lender is losing money.") }}</p>
+        <div class="legend"><span><i style="background:var(--s1)"></i>{{ t("Scorecard") }}</span><span><i style="background:var(--s2)"></i>{{ t("AI model") }}</span><span><i class="dot"></i>{{ t("Your pass mark") }}</span></div>
+        <svg id="pcSvg" role="img" aria-label="{{ t('Profit for each share of customers approved, for the scorecard and the AI model') }}"></svg><div class="tip" id="pcTip"></div>
+      </div>
+      <div class="chart" id="sd">
+        <h3>{{ t("Lower scores miss more payments") }}</h3>
+        <p>{{ t("Each bar is a group of customers with similar scores. Its height shows how many in every 100 of them missed a payment. Grey bars are turned down at your pass mark; orange bars keep their credit. Move the pass mark to see the line shift.") }}</p>
+        <div class="legend"><span><i style="background:var(--s1)"></i>{{ t("Keep their credit") }}</span><span><i class="muted-swatch"></i>{{ t("Turned down") }}</span></div>
+        <svg id="sdSvg" role="img" aria-label="{{ t('How many in every 100 customers missed a payment, for each score group, with the pass mark') }}"></svg><div class="tip" id="sdTip"></div>
+      </div>
+    </div>
+    <div class="policies" id="pol" aria-label="{{ t('Profit for each way of deciding, at these settings') }}"></div>
+  </div>
+</section>
+
+<section id="fairness">
+  <div class="wrap">
+    <h2>{{ t("Is it fair?") }}</h2>
+    <p class="lede">{{ t("Gender, age, education and marital status are never used to score anyone. They are used only here, to check who gets approved. Bars show each group's approval rate at the pass mark above; underneath is how often approved people in that group miss a payment, and how the group compares with the best-treated one {h}.", h=hint("fairness")) }}</p>
+    <div class="fair" id="fair"></div>
+    <p class="note">{{ t("At the pass mark of {cutoff}, every group is approved at least 90% as often as the best-treated group, well above the 80% warning line. Customers under 30 are approved least often: in this data they have much lower credit limits (typically {young} against {mid} for 30 to 44) and are more often behind on payments, both of which the scorecard does see. Once approved, every group misses payments at a similar rate.", cutoff=engine.cutoff, young=90000|compact, mid=180000|compact) }}</p>
+  </div>
+</section>
+</main>
+<script id="sim-data" type="application/json">{{ sim|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='dashboard.js') }}"></script>{% endblock %}

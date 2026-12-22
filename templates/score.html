@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hint with context %}
+{% block title %}{{ t("Score a customer") }} · BayarNanti{% endblock %}
+{% block hero %}
+<header class="band">
+  <div class="wrap">
+    <p class="kicker">{{ t("Check one customer · pass mark {cutoff} points", cutoff=engine.cutoff) }}</p>
+    <h1>{{ t("Score a customer") }}</h1>
+    <p class="finding">{{ t("Fill in six months of a customer's history, or load a real one, and the app tells you whether they keep their credit, their chance of missing a payment, and the reasons.") }}</p>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+
+<main>
+<section>
+  <div class="wrap scoring">
+    <form method="post" action="{{ url_for('score') }}" novalidate>
+      {% set sym = form_display.symbol %}
+      <input type="hidden" name="currency" value="{{ form_display.code }}">
+      <p class="muted" style="margin:0 0 8px">{{ t('Load a real test customer {h}, or Aina and Ben from the <a href="{url}">guided example</a>:', h=hint("test"), url=url_for("example")) }}</p>
+      <div class="samples">
+        {% for s in samples %}
+        <a class="button" href="{{ url_for('score', sample=loop.index0) }}" {% if sample == loop.index0 %}aria-current="true"{% endif %} title="{{ t('Real test customer, score {score}', score=s.score) }}">{{ t("Customer {n}", n=loop.index) }}</a>
+        {% endfor %}
+        {% for key, person in examples.items() %}
+        <a class="button" href="{{ url_for('score', example=key) }}" {% if example_key == key %}aria-current="true"{% endif %}>{{ person.name }}</a>
+        {% endfor %}
+      </div>
+
+      {% if errors %}<div class="alert" role="alert">{{ t("Please fix {n} field below.", n=1) if errors|length == 1 else t("Please fix {n} fields below.", n=errors|length) }}</div>{% endif %}
+
+      <div class="field">
+        <label for="LIMIT_BAL">{{ t("Credit limit ({sym}) {h}", sym=sym, h=hint("credit_limit")) }}</label>
+        <input type="text" inputmode="decimal" id="LIMIT_BAL" name="LIMIT_BAL" value="{{ values.LIMIT_BAL }}" {% if errors.LIMIT_BAL %}aria-invalid="true" aria-describedby="e-LIMIT_BAL"{% endif %}>
+        {% if errors.LIMIT_BAL %}<div class="err" id="e-LIMIT_BAL">{{ errors.LIMIT_BAL }}</div>{% endif %}
+      </div>
+
+      <h3>{{ t("Last six months") }}</h3>
+      <div class="months">
+        <div class="mrow head"><span>{{ t("Month") }}</span><span>{{ t("Paid on time? {h}", h=hint("repayment")) }}</span><span>{{ t("Bill ({sym}) {h}", sym=sym, h=hint("bill")) }}</span><span>{{ t("Paid back ({sym}) {h}", sym=sym, h=hint("paid")) }}</span></div>
+        {% for k, name in months.items() %}
+        {% set pf, bf, af = "PAY_%d"|format(k), "BILL_AMT%d"|format(k), "PAY_AMT%d"|format(k) %}
+        {% set month = t(name) %}
+        <div class="mrow">
+          <span class="m">{{ month[:1]|upper }}{{ month[1:] }}</span>
+          <div class="st">
+            <label class="sr" for="{{ pf }}">{{ t("Repayment status") }}, {{ month }}</label>
+            <select id="{{ pf }}" name="{{ pf }}" {% if errors[pf] %}aria-invalid="true"{% endif %}>
+              {% for code, text in status_options %}
+              <option value="{{ code }}" {% if values[pf]|string == code|string %}selected{% endif %}>{{ text|phrase }}</option>
+              {% endfor %}
+            </select>
+            {% if errors[pf] %}<div class="err">{{ errors[pf] }}</div>{% endif %}
+          </div>
+          <div>
+            <label class="sr" for="{{ bf }}">{{ t("Bill amount") }}, {{ month }}</label>
+            <span class="cap" aria-hidden="true">{{ t("Bill ({sym})", sym=sym) }}</span>
+            <input type="text" inputmode="decimal" id="{{ bf }}" name="{{ bf }}" value="{{ values[bf] }}" placeholder="{{ t('Bill') }}" {% if errors[bf] %}aria-invalid="true"{% endif %}>
+            {% if errors[bf] %}<div class="err">{{ errors[bf] }}</div>{% endif %}
+          </div>
+          <div>
+            <label class="sr" for="{{ af }}">{{ t("Amount paid") }}, {{ month }}</label>
+            <span class="cap" aria-hidden="true">{{ t("Paid ({sym})", sym=sym) }}</span>
+            <input type="text" inputmode="decimal" id="{{ af }}" name="{{ af }}" value="{{ values[af] }}" placeholder="{{ t('Paid') }}" {% if errors[af] %}aria-invalid="true"{% endif %}>
+            {% if errors[af] %}<div class="err">{{ errors[af] }}</div>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <button class="primary" type="submit">{{ t("Score this customer") }}</button>
+      <p class="note">{{ t("A negative bill means the customer has a credit balance. Nothing you enter is stored.") }}
+        {% if not form_display.is_base %}{{ t("Amounts in {code} are converted to NT$ at {rate} per NT$1 before scoring, because the scorecard was built in NT$.", code=form_display.code, rate=sym ~ "%.4f"|format(form_display.rate)) }}{% endif %}</p>
+    </form>
+
+    <div class="verdict" aria-live="polite">
+      {% if result %}
+      <span class="label">{{ t("Score") }}</span>
+      <div class="score num">{{ result.score }}</div>
+      {% set span = engine.max_score - engine.min_score %}
+      <div class="gauge">
+        <i style="left:{{ '%.1f'|format((result.cutoff - engine.min_score) / span * 100) }}%"></i>
+        <u style="left:{{ '%.1f'|format((result.score - engine.min_score) / span * 100) }}%"></u>
+      </div>
+      <div class="gauge-ends"><span>{{ engine.min_score }}</span><span>{{ engine.max_score }}</span></div>
+      <div class="dec {{ 'ok' if result.decision == 'approve' else 'no' }}">{{ t("✓ Keeps the credit") if result.decision == "approve" else t("✕ Credit paused") }}</div>
+      <div>{{ t("Chance of missing next month's payment {h1}: {pct} (pass mark {cutoff} {h2})", h1=hint("chance"), pct="%.1f"|format(result.probability_of_default * 100) ~ "%", cutoff=result.cutoff, h2=hint("cutoff")) }}</div>
+      {% if result.decision == "decline" and result.reasons %}
+      <p class="why">{{ t("Habits that cost the most points {h}", h=hint("reasons")) }}</p>
+      <ul>{% for r in result.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if sample is not none %}
+      <div class="truth">{{ t("What really happened to this customer: missed the next payment.") if samples[sample].defaulted else t("What really happened to this customer: paid on time.") }}</div>
+      {% endif %}
+      <h3 style="margin-top:20px">{{ t("Points for each habit") }}</h3>
+      <table class="stack">
+        <thead><tr><th>{{ t("Habit") }}</th><th>{{ t("This customer") }}</th><th class="r">{{ t("Points") }}</th></tr></thead>
+        <tbody>
+        {% for a in result.attributes %}
+          <tr><td data-l="{{ t('Habit') }}">{{ a.label }}<br><span class="muted">{{ a.bin }}</span></td><td data-l="{{ t('This customer') }}">{{ a.value_text }}</td><td data-l="{{ t('Points') }}" class="r num">{{ a.points }} <span class="muted">/ {{ a.max_points }}</span></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="muted">{{ t("Fix the highlighted fields to see the score.") }}</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+</main>
+{% endblock %}

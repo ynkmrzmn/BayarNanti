@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · BayarNanti{% endblock %}
+{% block hero %}
+<header class="band">
+  <div class="wrap">
+    <p class="kicker">{{ t("Error {status}", status=status) }}</p>
+    <h1>{{ title }}</h1>
+    <p class="finding">{{ message }}</p>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+<main>
+<section>
+  <div class="wrap"><a class="button primary" href="{{ url_for('home') }}">{{ t("Back to the start") }}</a></div>
+</section>
+</main>
+{% endblock %}

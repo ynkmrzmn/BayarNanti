@@ -1,0 +1,363 @@
+{
+ "name": "Behavioural credit scorecard",
+ "version": "2026-12-20",
+ "scaling": {
+  "offset": 487.1228762045055,
+  "factor": 28.85390081777927,
+  "pdo": 20,
+  "base_score": 600,
+  "base_odds": 50
+ },
+ "policy": {
+  "cutoff": 528,
+  "margin": 0.15,
+  "lgd": 0.6,
+  "break_even_pd": 0.19999999999999998
+ },
+ "features": [
+  {
+   "key": "pay_status_last",
+   "label": "Repayment status last month",
+   "unit": "status",
+   "cuts": [
+    0.0,
+    1.0
+   ],
+   "bins": [
+    {
+     "desc": "up to date",
+     "points": 75,
+     "default_rate": 0.1396,
+     "customers": 11128
+    },
+    {
+     "desc": "1 month late",
+     "points": 55,
+     "default_rate": 0.3405,
+     "customers": 1774
+    },
+    {
+     "desc": "2+ months late",
+     "points": 30,
+     "default_rate": 0.6856,
+     "customers": 1498
+    }
+   ]
+  },
+  {
+   "key": "max_delay_6m",
+   "label": "Worst payment delay in 6 months",
+   "unit": "months",
+   "cuts": [
+    0.0,
+    1.0
+   ],
+   "bins": [
+    {
+     "desc": "no late payment",
+     "points": 75,
+     "default_rate": 0.1185,
+     "customers": 9578
+    },
+    {
+     "desc": "1 month",
+     "points": 63,
+     "default_rate": 0.2509,
+     "customers": 809
+    },
+    {
+     "desc": "2 or more months",
+     "points": 52,
+     "default_rate": 0.46,
+     "customers": 4013
+    }
+   ]
+  },
+  {
+   "key": "credit_limit",
+   "label": "Credit limit",
+   "unit": "money",
+   "cuts": [
+    30000.0,
+    70000.0,
+    140000.0,
+    240000.0,
+    360000.0
+   ],
+   "bins": [
+    {
+     "desc": "up to NT$30k",
+     "points": 56,
+     "default_rate": 0.3641,
+     "customers": 1964
+    },
+    {
+     "desc": "NT$30k to NT$70k",
+     "points": 61,
+     "default_rate": 0.2776,
+     "customers": 2446
+    },
+    {
+     "desc": "NT$70k to NT$140k",
+     "points": 65,
+     "default_rate": 0.2309,
+     "customers": 2945
+    },
+    {
+     "desc": "NT$140k to NT$240k",
+     "points": 70,
+     "default_rate": 0.1699,
+     "customers": 3602
+    },
+    {
+     "desc": "NT$240k to NT$360k",
+     "points": 71,
+     "default_rate": 0.1534,
+     "customers": 2243
+    },
+    {
+     "desc": "above NT$360k",
+     "points": 74,
+     "default_rate": 0.1283,
+     "customers": 1200
+    }
+   ]
+  },
+  {
+   "key": "pay_to_bill_avg_5m",
+   "label": "Average share of bills paid",
+   "unit": "pct",
+   "cuts": [
+    0.034523589300325015,
+    0.08725450204564777,
+    0.12268777153836102,
+    1.0
+   ],
+   "bins": [
+    {
+     "desc": "up to 3.5%",
+     "points": 62,
+     "default_rate": 0.4764,
+     "customers": 720
+    },
+    {
+     "desc": "3.5% to 8.7%",
+     "points": 65,
+     "default_rate": 0.2547,
+     "customers": 5760
+    },
+    {
+     "desc": "8.7% to 12%",
+     "points": 65,
+     "default_rate": 0.2194,
+     "customers": 720
+    },
+    {
+     "desc": "12% to 100%",
+     "points": 66,
+     "default_rate": 0.1848,
+     "customers": 5667
+    },
+    {
+     "desc": "above 100%",
+     "points": 68,
+     "default_rate": 0.1102,
+     "customers": 1533
+    }
+   ]
+  },
+  {
+   "key": "paid_last_amount",
+   "label": "Amount paid last month",
+   "unit": "money",
+   "cuts": [
+    0.0,
+    1500.0,
+    3515.3500000000004,
+    4253.200000000004,
+    5000.0
+   ],
+   "bins": [
+    {
+     "desc": "NT$0 (nothing paid)",
+     "points": 62,
+     "default_rate": 0.3555,
+     "customers": 2540
+    },
+    {
+     "desc": "above NT$0, up to NT$1.5k",
+     "points": 65,
+     "default_rate": 0.2302,
+     "customers": 2667
+    },
+    {
+     "desc": "NT$1.5k to NT$3.5k",
+     "points": 66,
+     "default_rate": 0.2177,
+     "customers": 4153
+    },
+    {
+     "desc": "NT$3.5k to NT$4.3k",
+     "points": 66,
+     "default_rate": 0.2,
+     "customers": 720
+    },
+    {
+     "desc": "NT$4.3k to NT$5k",
+     "points": 67,
+     "default_rate": 0.177,
+     "customers": 723
+    },
+    {
+     "desc": "above NT$5k",
+     "points": 69,
+     "default_rate": 0.1365,
+     "customers": 3597
+    }
+   ]
+  },
+  {
+   "key": "utilisation_avg_6m",
+   "label": "Average utilisation over 6 months",
+   "unit": "pct",
+   "cuts": [
+    0.36482236111111116,
+    0.45473760606060637,
+    0.6147883333333337,
+    0.7588355208333334,
+    0.8250315277777779
+   ],
+   "bins": [
+    {
+     "desc": "up to 36%",
+     "points": 67,
+     "default_rate": 0.1792,
+     "customers": 7920
+    },
+    {
+     "desc": "36% to 45%",
+     "points": 66,
+     "default_rate": 0.2,
+     "customers": 720
+    },
+    {
+     "desc": "45% to 61%",
+     "points": 65,
+     "default_rate": 0.234,
+     "customers": 1440
+    },
+    {
+     "desc": "61% to 76%",
+     "points": 64,
+     "default_rate": 0.2576,
+     "customers": 1440
+    },
+    {
+     "desc": "76% to 83%",
+     "points": 64,
+     "default_rate": 0.2653,
+     "customers": 720
+    },
+    {
+     "desc": "above 83%",
+     "points": 61,
+     "default_rate": 0.3343,
+     "customers": 2160
+    }
+   ]
+  },
+  {
+   "key": "balance_growth_6m",
+   "label": "Balance growth over 6 months (share of limit)",
+   "unit": "pct",
+   "cuts": [
+    -0.047988080808080806,
+    -0.028712500000000002,
+    0.0,
+    0.017309000000000012
+   ],
+   "bins": [
+    {
+     "desc": "up to -4.8%",
+     "points": 61,
+     "default_rate": 0.2955,
+     "customers": 2880
+    },
+    {
+     "desc": "-4.8% to -2.9%",
+     "points": 63,
+     "default_rate": 0.2681,
+     "customers": 720
+    },
+    {
+     "desc": "-2.9% to 0%",
+     "points": 65,
+     "default_rate": 0.235,
+     "customers": 2775
+    },
+    {
+     "desc": "0% to 1.7%",
+     "points": 67,
+     "default_rate": 0.1935,
+     "customers": 1545
+    },
+    {
+     "desc": "above 1.7%",
+     "points": 68,
+     "default_rate": 0.1835,
+     "customers": 6480
+    }
+   ]
+  },
+  {
+   "key": "paid_avg_to_limit",
+   "label": "Average monthly payment as share of limit",
+   "unit": "pct",
+   "cuts": [
+    8.913257575757599e-05,
+    0.0025719166666666672,
+    0.050907425474254746,
+    0.06274180555555559,
+    0.08590018518518519
+   ],
+   "bins": [
+    {
+     "desc": "up to 0.01%",
+     "points": 48,
+     "default_rate": 0.375,
+     "customers": 720
+    },
+    {
+     "desc": "0.01% to 0.26%",
+     "points": 64,
+     "default_rate": 0.2347,
+     "customers": 720
+    },
+    {
+     "desc": "0.26% to 5.1%",
+     "points": 66,
+     "default_rate": 0.2203,
+     "customers": 10080
+    },
+    {
+     "desc": "5.1% to 6.3%",
+     "points": 66,
+     "default_rate": 0.2139,
+     "customers": 720
+    },
+    {
+     "desc": "6.3% to 8.6%",
+     "points": 67,
+     "default_rate": 0.2069,
+     "customers": 720
+    },
+    {
+     "desc": "above 8.6%",
+     "points": 76,
+     "default_rate": 0.1535,
+     "customers": 1440
+    }
+   ]
+  }
+ ]
+}

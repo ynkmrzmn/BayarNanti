@@ -1,0 +1,11 @@
+# Everything for local work: the web app, the analysis notebook and the tests.
+-r requirements.txt
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.10
+matplotlib>=3.8
+nbformat>=5.9
+nbconvert>=7.0
+ipykernel>=6.0
+pytest>=8.0

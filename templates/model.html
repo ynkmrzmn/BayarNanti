@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hint with context %}
+{% block title %}{{ t("How the model works") }} · BayarNanti{% endblock %}
+{% block hero %}
+{% set tm = metrics.test_metrics %}
+<header class="band">
+  <div class="wrap">
+    <p class="kicker">{{ t("{n} money habits · learned from 14,400 customers · tested on 4,800 it never saw {h}", n=model.features|length, h=hint("test")) }}</p>
+    <h1>{{ t("How the scorecard works") }}</h1>
+    <p class="finding">{{ t("Each money habit is split into a few levels, and each level is worth a fixed number of points. A customer's score is simply the total, so anyone can check a decision by hand and explain it in plain words.") }}</p>
+    <div class="figs">
+      <div class="fig"><b>{{ "%.3f"|format(tm["Scorecard"]["Gini"]) }}</b><span>{{ t("How well it tells good from risky customers: Gini {h} on the test customers (AI model: {gb})", h=hint("gini"), gb="%.3f"|format(tm["Gradient boosting"]["Gini"])) }}</span></div>
+      <div class="fig"><b>{{ "%.3f"|format(metrics.psi_train_test) }}</b><span>{{ t("Stability check {h}: new customers score like the ones it learned from (below 0.10 is stable)", h=hint("psi")) }}</span></div>
+      <div class="fig"><b>{{ metrics.cutoff }}</b><span>{{ t("The pass mark {h}, worked out from profit; trying every pass mark on separate data also landed on {best}", h=hint("break_even"), best=metrics.validation_best_cutoff) }}</span></div>
+    </div>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+
+<main>
+<section>
+  <div class="wrap">
+    <h2>{{ t("Four ways of deciding, compared on the test customers") }}</h2>
+    <p class="lede">{{ t("Profit assumes the lender earns {margin} of what a good customer owes and loses {lgd} of what a customer who doesn't pay owes. So a customer is worth approving when their chance of missing a payment is below {be}.", margin="%.0f%%"|format(model.policy.margin * 100), lgd="%.0f%%"|format(model.policy.lgd * 100), be="%.0f%%"|format(model.policy.break_even_pd * 100)) }}</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>{{ t("Way of deciding") }}</th><th class="r">{{ t("Approved") }}</th><th class="r">{{ t("Of those, miss a payment") }}</th><th class="r">{{ t("Missed payments avoided") }}</th><th class="r">{{ t("Profit") }}</th></tr></thead>
+        <tbody>
+        {% for name, p in policies %}
+        <tr><td data-l="{{ t('Way of deciding') }}">{{ t(name, cutoff=engine.cutoff) }}</td><td data-l="{{ t('Approved') }}" class="r num">{{ "%.1f"|format(p.approval_rate * 100) }}%</td><td data-l="{{ t('Miss a payment') }}" class="r num">{{ "%.1f"|format(p.bad_rate * 100) }}%</td><td data-l="{{ t('Avoided') }}" class="r num">{{ "%.1f"|format(p.defaults_caught * 100) }}%</td><td data-l="{{ t('Profit') }}" class="r num">{{ p.profit|millions }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">{{ t("At this pass mark the simple rule, the scorecard and the AI model earn about the same: the differences are small enough to be chance. The AI model pulls ahead when the company approves almost everyone: at 90% approved it earns about {money} more.", money=(metrics.growth["90% approved"]["GB advantage (NT$m)"] * 1e6)|millions(1)) }}</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>{{ t("The points table") }}</h2>
+    <p class="lede">{{ t("Every {pdo} extra points roughly halves the risk. Within each habit, better behaviour always earns at least as many points, never fewer. When a customer is turned down, the reasons {h} are the habits where they lost the most points compared with the best level. The bars show how often customers at each level missed a payment.", pdo=model.scaling.pdo, h=hint("reasons")) }}</p>
+    <div class="cols">
+      {% for f in model.features %}
+      {% set top = f.bins|map(attribute="default_rate")|max %}
+      <div>
+        <h3>{{ f.label|label }}</h3>
+        <table>
+          <thead><tr><th>{{ t("Level") }}</th><th>{{ t("Default rate (training)") }}</th><th class="r">{{ t("Points") }}</th></tr></thead>
+          <tbody>
+          {% for b in f.bins %}
+          <tr><td>{{ b.desc|cur_text|phrase }}</td><td class="num"><span class="ratebar" style="width:{{ '%.0f'|format(b.default_rate / top * 90) }}px"></span>{{ "%.1f"|format(b.default_rate * 100) }}%</td><td class="r num"><b>{{ b.points }}</b></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+</main>
+{% endblock %}

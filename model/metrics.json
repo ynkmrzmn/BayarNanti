@@ -1,0 +1,176 @@
+{
+ "test_metrics": {
+  "Scorecard": {
+   "AUC": 0.7604,
+   "Gini": 0.5209,
+   "KS": 0.4204,
+   "Brier": 0.1368
+  },
+  "Gradient boosting": {
+   "AUC": 0.7843,
+   "Gini": 0.5685,
+   "KS": 0.4436,
+   "Brier": 0.1324
+  }
+ },
+ "train_val_test_scorecard": {
+  "train": {
+   "AUC": 0.7622,
+   "Gini": 0.5245,
+   "KS": 0.4099,
+   "Brier": 0.1382
+  },
+  "validation": {
+   "AUC": 0.7631,
+   "Gini": 0.5262,
+   "KS": 0.4125,
+   "Brier": 0.1356
+  },
+  "test": {
+   "AUC": 0.7604,
+   "Gini": 0.5209,
+   "KS": 0.4204,
+   "Brier": 0.1368
+  }
+ },
+ "psi_train_test": 0.0019,
+ "cutoff": 528,
+ "validation_best_cutoff": 528,
+ "break_even_pd": 0.19999999999999998,
+ "policies": {
+  "Approve everyone": {
+   "approval_rate": 1.0,
+   "bad_rate": 0.221,
+   "defaults_caught": 0.0,
+   "goods_lost": 0.0,
+   "profit": -2206843.35
+  },
+  "Rule: decline anyone currently late": {
+   "approval_rate": 0.7702,
+   "bad_rate": 0.1361,
+   "defaults_caught": 0.5259,
+   "goods_lost": 0.1458,
+   "profit": 13827196.8
+  },
+  "Scorecard (score >= 528)": {
+   "approval_rate": 0.6654,
+   "bad_rate": 0.1149,
+   "defaults_caught": 0.6541,
+   "goods_lost": 0.2439,
+   "profit": 14098272.45
+  },
+  "Gradient boosting (PD < 20%)": {
+   "approval_rate": 0.6292,
+   "bad_rate": 0.1066,
+   "defaults_caught": 0.6965,
+   "goods_lost": 0.2784,
+   "profit": 13854273.0
+  }
+ },
+ "bootstrap": {
+  "Scorecard vs rule": {
+   "profit difference (NT$m)": 0.271,
+   "95% CI low": -0.42,
+   "95% CI high": 1.013,
+   "P(second policy better)": 0.756
+  },
+  "Gradient boosting vs scorecard": {
+   "profit difference (NT$m)": -0.244,
+   "95% CI low": -1.239,
+   "95% CI high": 0.899,
+   "P(second policy better)": 0.34
+  }
+ },
+ "growth": {
+  "80% approved": {
+   "scorecard profit (NT$m)": 13.708367399999998,
+   "gradient boosting profit (NT$m)": 14.0965641,
+   "GB advantage (NT$m)": 0.38819669999999995,
+   "95% CI": "-0.23 to 1.04",
+   "P(GB better)": 0.8905
+  },
+  "85% approved": {
+   "scorecard profit (NT$m)": 12.5394579,
+   "gradient boosting profit (NT$m)": 13.1167254,
+   "GB advantage (NT$m)": 0.5772675,
+   "95% CI": "-0.16 to 1.34",
+   "P(GB better)": 0.935
+  },
+  "90% approved": {
+   "scorecard profit (NT$m)": 7.681059899999998,
+   "gradient boosting profit (NT$m)": 10.642102649999998,
+   "GB advantage (NT$m)": 2.96104275,
+   "95% CI": "1.54 to 4.59",
+   "P(GB better)": 1.0
+  }
+ },
+ "fairness_cost": {
+  "Scorecard": {
+   "Gini without demographics": 0.5209,
+   "Gini with demographics": 0.5209,
+   "difference": 0.0
+  },
+  "Gradient boosting": {
+   "Gini without demographics": 0.5685,
+   "Gini with demographics": 0.5687,
+   "difference": 0.0002
+  }
+ },
+ "fairness": [
+  {
+   "dimension": "Gender",
+   "group": "Female",
+   "customers": 2893,
+   "actual default rate": 0.2122,
+   "approval rate": 0.6716,
+   "default rate if approved": 0.1117,
+   "AUC within group": 0.755,
+   "approval ratio": 1.0
+  },
+  {
+   "dimension": "Gender",
+   "group": "Male",
+   "customers": 1907,
+   "actual default rate": 0.2344,
+   "approval rate": 0.656,
+   "default rate if approved": 0.1199,
+   "AUC within group": 0.7677,
+   "approval ratio": 0.9767
+  },
+  {
+   "dimension": "Age band",
+   "group": "Under 30",
+   "customers": 1549,
+   "actual default rate": 0.2414,
+   "approval rate": 0.6223,
+   "default rate if approved": 0.1203,
+   "AUC within group": 0.7668,
+   "approval ratio": 0.9048
+  },
+  {
+   "dimension": "Age band",
+   "group": "30 to 44",
+   "customers": 2399,
+   "actual default rate": 0.2009,
+   "approval rate": 0.6853,
+   "default rate if approved": 0.1071,
+   "AUC within group": 0.755,
+   "approval ratio": 0.9964
+  },
+  {
+   "dimension": "Age band",
+   "group": "45 and over",
+   "customers": 852,
+   "actual default rate": 0.2406,
+   "approval rate": 0.6878,
+   "default rate if approved": 0.128,
+   "AUC within group": 0.7589,
+   "approval ratio": 1.0
+  }
+ ],
+ "same_rate": {
+  "Rule": 0.1360562618339194,
+  "Scorecard": 0.13010549093859886,
+  "Gradient boosting": 0.12334325128482554
+ }
+}

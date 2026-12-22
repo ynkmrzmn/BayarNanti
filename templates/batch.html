@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hint with context %}
+{% block title %}{{ t("Batch scoring") }} · BayarNanti{% endblock %}
+{% block hero %}
+<header class="band">
+  <div class="wrap">
+    <p class="kicker">{{ t("Up to {rows} customers and {mb} MB per file · processed in memory, never stored", rows="{:,}".format(max_rows), mb=max_mb) }}</p>
+    <h1>{{ t("Check thousands of customers at once") }}</h1>
+    <p class="finding">{{ t("Upload a spreadsheet of customers (Excel or CSV) and get a decision and the reasons for every one, ready to download. If the file also says who really missed a payment, you'll see how well the decisions would have worked.") }}</p>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+
+<main>
+<section>
+  <div class="wrap">
+    <form method="post" action="{{ url_for('batch') }}" enctype="multipart/form-data" class="controls">
+      <div class="ctl">
+        <label for="file">{{ t("Spreadsheet (Excel .xlsx or CSV)") }}</label>
+        <input type="file" id="file" name="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+        <small>{{ t("Not sure what to upload? Use a sample file: 200 real customers. In Excel, only the first sheet is read. Columns: LIMIT_BAL, PAY_1 to PAY_6 (PAY_0 also works), BILL_AMT1 to BILL_AMT6, PAY_AMT1 to PAY_AMT6. Optional: ID, default.") }}</small>
+      </div>
+      <div class="ctl">
+        <label for="file-currency">{{ t("Amounts in the file are in") }}</label>
+        <select id="file-currency" name="currency">
+          {% for c in currencies %}
+          <option value="{{ c.code }}" {% if c.code == (file_display or display).code %}selected{% endif %}>{{ t(c.name) }} ({{ c.symbol }})</option>
+          {% endfor %}
+        </select>
+        <small>{{ t("The sample file is in NT$. Other currencies are converted to NT$ before scoring.") }}</small>
+      </div>
+      <div class="ctl"><button class="primary" type="submit">{{ t("Check this file") }}</button>
+        <div class="downloads"><span>{{ t("Sample file:") }}</span> <a class="button" href="{{ url_for('static', filename='sample_customers.xlsx') }}" download>Excel</a> <a class="button" href="{{ url_for('static', filename='sample_customers.csv') }}" download>CSV</a></div></div>
+    </form>
+    {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+    {% if out %}
+    {% set s = out.summary %}
+    <h2>{{ t("Results for {name}", name=filename) }}</h2>
+    {% if not file_display.is_base %}<p class="muted">{{ t("Amounts read as {name} and converted at {rate} per NT$1; reasons are worded in {code}.", name=t(file_display.currency.name), rate=file_display.symbol ~ "%.4f"|format(file_display.rate), code=file_display.code) }}</p>{% endif %}
+    <div class="kpis">
+      <div class="kpi"><span>{{ t("Customers scored") }}</span><b class="num">{{ "{:,}".format(s.customers) }}</b><small>{{ t("{n} row skipped", n=1) if out.errors|length == 1 else t("{n} rows skipped", n=out.errors|length) }}</small></div>
+      <div class="kpi"><span>{{ t("Keep their credit (pass mark {cutoff}) {h}", cutoff=engine.cutoff, h=hint("cutoff")) }}</span><b class="num">{{ "%.1f"|format(s.approval_rate * 100) }}%</b><small>{{ t("{n} customers", n="{:,}".format(s.approved)) }}</small></div>
+      <div class="kpi"><span>{{ t("Average score {h}", h=hint("score")) }}</span><b class="num">{{ "%.0f"|format(s.average_score) }}</b><small>{{ t("points") }}</small></div>
+      <div class="kpi hot"><span>{{ t("Average chance of missing a payment {h}", h=hint("chance")) }}</span><b class="num">{{ "%.1f"|format(s.average_pd * 100) }}%</b><small>{{ t("predicted, next month") }}</small></div>
+    </div>
+
+    {% if s.backtest %}
+    {% set b = s.backtest %}
+    <h3>{{ t("How these decisions would have played out") }}</h3>
+    <p class="lede">{{ t("Your file says who really missed a payment: {pct} of these customers did.", pct="%.1f%%"|format(b.default_rate_all * 100)) }}
+      {% if b.default_rate_approved is not none %}{{ t("Of the people the app approved, only {pct} missed a payment", pct="%.1f%%"|format(b.default_rate_approved * 100)) }}{% endif %}{% if b.default_rate_declined is not none %}{{ t(", compared with {pct} of the people it turned down", pct="%.1f%%"|format(b.default_rate_declined * 100)) }}{% endif %}.
+      {{ t("In total it caught {pct} of the people who went on to miss a payment.", pct="%.0f%%"|format(b.defaulters_stopped * 100)) }}</p>
+    {% endif %}
+
+    {% if s.top_reasons %}
+    <h3>{{ t("Most common reason for saying no {h}", h=hint("reasons")) }}</h3>
+    <div class="policies" style="margin-top:8px">
+      {% set top = s.top_reasons[0][1] %}
+      {% for label, count in s.top_reasons %}
+      <div class="prow"><div>{{ label }}</div><div class="bar"><i class="s2" style="width:{{ '%.1f'|format(count / top * 100) }}%"></i></div><div class="val num">{{ count }}</div></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 10px">
+      <h3 style="margin-right:auto">{{ t("First {k} of {n} rows", k=[out.results|length, 25]|min, n="{:,}".format(out.results|length)) }}</h3>
+      {% set stem = filename.rsplit('.', 1)[0] %}
+      <button class="primary" type="button" id="download-xlsx" data-filename="{{ stem }}_scored.xlsx">{{ t("Download all results (Excel)") }}</button>
+      <button type="button" id="download-csv" data-filename="{{ stem }}_scored.csv">CSV</button>
+    </div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>ID</th><th class="r">{{ t("Score") }}</th><th class="r">{{ t("Chance of default") }}</th><th>{{ t("Decision") }}</th><th>{{ t("Main reasons") }}</th></tr></thead>
+        <tbody>
+        {% for r in out.results[:25] %}
+          <tr><td data-l="ID">{{ r.id }}</td><td data-l="{{ t('Score') }}" class="r num">{{ r.score }}</td><td data-l="{{ t('Chance of default') }}" class="r num">{{ "%.1f"|format(r.probability_of_default * 100) }}%</td><td data-l="{{ t('Decision') }}">{{ t("Approve") if r.decision == "approve" else t("Decline") }}</td><td data-l="{{ t('Main reasons') }}">{{ r.reasons|join("; ") if r.decision == "decline" else "" }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if out.errors %}
+    <h3 style="margin-top:24px">{{ t("Skipped rows") }}</h3>
+    <ul>{% for e in out.errors[:20] %}<li>{{ e }}</li>{% endfor %}</ul>
+    {% if out.errors|length > 20 %}<p class="muted">{{ t("and {n} more.", n=out.errors|length - 20) }}</p>{% endif %}
+    {% endif %}
+    <script id="result-csv" type="application/json">{{ out.csv|tojson }}</script>
+    <script id="result-xlsx" type="application/json">{{ out.xlsx|tojson }}</script>
+    {% endif %}
+  </div>
+</section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='batch.js') }}"></script>{% endblock %}

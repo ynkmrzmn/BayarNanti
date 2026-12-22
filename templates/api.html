@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}API · BayarNanti{% endblock %}
+{% block hero %}
+<header class="band">
+  <div class="wrap">
+    <p class="kicker">{{ t("JSON over HTTPS · no key needed · nothing is stored") }}</p>
+    <h1>{{ t("Score customers from code") }}</h1>
+    <p class="finding">{{ t("For developers. The same engine behind this site is available as a small JSON API, so another system, like a lender's mobile app, can ask for a decision and its reasons in one call. Requests and responses are always in English.") }}</p>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+
+<main>
+<section>
+  <div class="wrap">
+    <h2>POST /api/score</h2>
+    {% set codes %}{% for c in currencies %}<code>{{ c.code }}</code>{{ ", " if not loop.last }}{% endfor %}{% endset %}
+    <p class="lede">{{ t('Send one customer’s credit limit and six months of history. Optionally add <code>"cutoff"</code> (a whole number from 300 to 800) to override the default of {cutoff}, and <code>"currency"</code> ({codes}; default <code>TWD</code>) to send amounts in that currency and get the reasons worded in it. Invalid fields come back with status 400 and a message for each field.', cutoff=engine.cutoff, codes=codes) }}</p>
+    <div class="cols">
+      <div>
+        <h3>{{ t("Request") }}</h3>
+<pre><code>curl -X POST {{ base_url }}/api/score \
+  -H "Content-Type: application/json" \
+  -d '{{ example_json }}'</code></pre>
+      </div>
+      <div>
+        <h3>{{ t("Response") }}</h3>
+<pre><code>{{ response_json }}</code></pre>
+        <p class="note">{{ t("The full response also includes <code>attributes</code>: the value, bin and points for every attribute.") }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>{{ t("Fields") }}</h2>
+    <p class="lede">{{ t("Month 1 is the most recent month. Repayment status uses the codes from the source data: −2 no spending, −1 paid in full, 0 paid the minimum, 1 to 8 months late. <code>PAY_0</code> is accepted as another name for <code>PAY_1</code>.") }}</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>{{ t("Field") }}</th><th>{{ t("Meaning") }}</th><th>{{ t("Allowed values (amounts in NT$)") }}</th></tr></thead>
+        <tbody>
+        {% for field, rule in rules.items() %}
+        <tr><td data-l="{{ t('Field') }}"><code>{{ field }}</code></td><td data-l="{{ t('Meaning') }}">{{ rule[0]|label }}</td><td data-l="{{ t('Allowed') }}">{% set lo, hi = "{:,}".format(rule[2]), "{:,}".format(rule[3]) %}{{ t("whole number, {lo} to {hi}", lo=lo, hi=hi) if rule[1] == "integer" else t("number, {lo} to {hi}", lo=lo, hi=hi) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <h2 style="margin-top:30px">GET /api/health</h2>
+    <p class="lede">{{ t("Returns the model name, version, number of attributes and cutoff, for uptime checks.") }}</p>
+    <h2 style="margin-top:30px">GET /api/rates</h2>
+    <p class="lede">{{ t("The exchange rates the app is using right now, as units of each currency per NT$1, with whether each is a live rate (refreshed from open.er-api.com every few hours) or the built-in fallback.") }}</p>
+  </div>
+</section>
+</main>
+{% endblock %}

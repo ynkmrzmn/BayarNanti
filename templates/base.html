@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}"{% if theme != "system" %} data-theme="{{ theme }}"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}BayarNanti{% endblock %}</title>
+<meta name="description" content="{{ t('Credit risk scorecard and lending strategy for BayarNanti, a buy now, pay later product: score customers, run batch files and explore the cutoff trade-off.') }}">
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<div class="hero">
+<nav class="topbar" aria-label="{{ t('Main') }}">
+  <div class="wrap">
+    <a class="brand" href="{{ url_for('home') }}"><span class="mark" aria-hidden="true"></span>BayarNanti</a>
+    <div class="links">
+      {% for key, endpoint, label in [("home", "home", "Overview"), ("example", "example", "Example"), ("strategy", "dashboard", "Strategy"), ("score", "score", "Score a customer"), ("check", "score_checker", "Score checker"), ("batch", "batch", "Batch")] %}
+      <a href="{{ url_for(endpoint) }}" {% if page == key %}aria-current="page"{% endif %}>{{ t(label) }}</a>
+      {% endfor %}
+    </div>
+    <form class="currency" method="post" action="{{ url_for('set_currency') }}">
+      <label for="currency-pick">{{ t("Currency") }}</label>
+      <select id="currency-pick" name="currency">
+        {% for c in currencies %}
+        <option value="{{ c.code }}" {% if c.code == display.code %}selected{% endif %}>{{ c.code }} ({{ c.symbol }})</option>
+        {% endfor %}
+      </select>
+      <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+      <noscript><button type="submit">{{ t("Set") }}</button></noscript>
+    </form>
+    <details class="menu">
+      <summary aria-label="{{ t('More options') }}"{% if page in ("model", "api") %} class="is-current"{% endif %}><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></summary>
+      <div class="menu-panel">
+        <p class="menu-title">{{ t("More pages") }}</p>
+        <a href="{{ url_for('model_page') }}" {% if page == "model" %}aria-current="page"{% endif %}><b>{{ t("Model") }}</b><small>{{ t("The points table and how it was tested") }}</small></a>
+        <a href="{{ url_for('api_docs') }}" {% if page == "api" %}aria-current="page"{% endif %}><b>API</b><small>{{ t("Get decisions from code") }}</small></a>
+        <p class="menu-title">{{ t("Language") }}</p>
+        <form class="theme-pick" method="post" action="{{ url_for('set_lang') }}">
+          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+          {% for value, name in langs.items() %}
+          <button type="submit" name="lang" value="{{ value }}" lang="{{ value }}" aria-pressed="{{ 'true' if lang == value else 'false' }}">{{ name }}</button>
+          {% endfor %}
+        </form>
+        <p class="menu-title">{{ t("Wording") }}</p>
+        <form class="theme-pick" method="post" action="{{ url_for('set_level') }}">
+          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+          {% for value, name in levels.items() %}
+          <button type="submit" name="level" value="{{ value }}" aria-pressed="{{ 'true' if level == value else 'false' }}">{{ t(name) }}</button>
+          {% endfor %}
+        </form>
+        <p class="menu-hint">{{ t("Simple wording for everyone, or the terms a credit risk team uses.") }}</p>
+        <p class="menu-title">{{ t("Appearance") }}</p>
+        <form class="theme-pick" method="post" action="{{ url_for('set_theme') }}">
+          <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+          {% for value, label in [("light", "Light"), ("dark", "Dark"), ("system", "Auto")] %}
+          <button type="submit" name="theme" value="{{ value }}" aria-pressed="{{ 'true' if theme == value else 'false' }}">{{ t(label) }}</button>
+          {% endfor %}
+        </form>
+      </div>
+    </details>
+  </div>
+</nav>
+{% block hero %}{% endblock %}
+</div>
+
+{% block content %}{% endblock %}
+
+<footer>
+  <div class="wrap">
+    <p>{{ t('<b>Data.</b> UCI "Default of Credit Card Clients" (Yeh &amp; Lien, 2009): credit card customers of a Taiwanese bank, April to September 2005, original amounts in NT$. The model was trained on 60% of the 24,000 customers; dashboard figures are measured on a 20% holdout it never saw.') }}</p>
+    <p>{{ t("<b>Method.</b> Monotonic WOE binning and a points scorecard ({base} points = {odds}:1 odds, {pdo} points to double the odds), a gradient-boosting challenger, and a break-even cutoff from unit economics. Margin and loss figures are illustrative assumptions, not any lender's real numbers. Model version {version}.", base=model.scaling.base_score, odds=model.scaling.base_odds, pdo=model.scaling.pdo, version=model.version) }}</p>
+    <p><b>{{ t("Currency.") }}</b> {{ display.rate_note(t) }}</p>
+    <p>{{ t("Project by Nurul Shazliana Kamaruzaman · code and full write-up:") }} <a href="https://github.com/ynkmrzmn/BayarNanti">github.com/ynkmrzmn/BayarNanti</a></p>
+  </div>
+</footer>
+<script src="{{ url_for('static', filename='site.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hint with context %}
+{% block title %}{{ t("Guided example") }} · BayarNanti{% endblock %}
+{% block hero %}
+<header class="band">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="kicker">{{ t("Guided example · two made-up customers, scored live by the real model") }}</p>
+      <h1>{{ t("Meet Aina and Ben") }}</h1>
+      <p class="finding">{{ t("Both have a BayarNanti account. At the end of the month the app looks at their last six months and decides whether they keep their credit. Follow the three steps below to see how.") }}</p>
+    </div>
+    <div class="duo">
+      {% for p in people %}
+      {% set ok = p.result.decision == "approve" %}
+      <a class="glass profile" href="#step-1">
+        <span class="avatar" aria-hidden="true">{{ p.name[0] }}</span>
+        <span class="profile-name">{{ p.name }}</span>
+        <span class="profile-score num">{{ p.result.score }}</span>
+        <span class="chip {{ 'ok' if ok else 'no' }}">{{ t("✓ Keeps the credit") if ok else t("✕ Credit paused") }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+{% set span = engine.max_score - engine.min_score %}
+<main>
+<section id="step-1">
+  <div class="wrap">
+    <p class="step-label"><span>1</span>{{ t("What the app sees") }}</p>
+    <h2>{{ t("Their money habits over six months") }}</h2>
+    <div class="compare">
+      {% for p in people %}
+      {% set ok = p.result.decision == "approve" %}
+      <div class="panel">
+        <div class="panel-head"><span class="avatar sm" aria-hidden="true">{{ p.name[0] }}</span><div><b>{{ p.name }}</b><small>{{ t(p.intro) }}</small></div></div>
+        <ul class="habits {{ 'good' if ok else 'bad' }}">
+          {% for h in p.habits %}<li>{{ t(h) }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="step-2">
+  <div class="wrap">
+    <p class="step-label"><span>2</span>{{ t("The score") }}</p>
+    <h2>{{ t("Points for each habit, added up") }}</h2>
+    <p class="lede">{{ t("Good habits earn more points. The total is the score {h1}; at or above {cutoff} {h2} the customer keeps their credit.", h1=hint("score"), cutoff=engine.cutoff, h2=hint("cutoff")) }}</p>
+    <div class="compare">
+      {% for p in people %}
+      {% set r = p.result %}
+      {% set ok = r.decision == "approve" %}
+      <div class="panel score-panel {{ 'is-ok' if ok else 'is-no' }}">
+        <div class="panel-head"><span class="avatar sm" aria-hidden="true">{{ p.name[0] }}</span><div><b>{{ p.name }}</b></div><span class="chip {{ 'ok' if ok else 'no' }}">{{ t("✓ Keeps the credit") if ok else t("✕ Credit paused") }}</span></div>
+        <div class="big-score num">{{ r.score }}</div>
+        <div class="gauge">
+          <i style="left:{{ '%.1f'|format((r.cutoff - engine.min_score) / span * 100) }}%"></i>
+          <u style="left:{{ '%.1f'|format((r.score - engine.min_score) / span * 100) }}%"></u>
+        </div>
+        <div class="gauge-ends"><span>{{ engine.min_score }}</span><span>{{ engine.max_score }}</span></div>
+        <div class="stat-row">
+          <div><b class="num">{{ "%.0f"|format(r.probability_of_default * 100) }}%</b><small>{{ t("chance of missing next month's payment {h}", h=hint("chance")) }}</small></div>
+          <div><b class="num">{{ ("+" if r.score >= r.cutoff else "−") ~ (r.score - r.cutoff)|abs }}</b><small>{{ t("points from the pass mark") }}</small></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="step-3">
+  <div class="wrap">
+    <p class="step-label"><span>3</span>{{ t("The decision") }}</p>
+    <h2>{{ t("Why, in plain words") }}</h2>
+    <div class="compare">
+      {% for p in people %}
+      {% set r = p.result %}
+      {% set ok = r.decision == "approve" %}
+      {% set lost = r.attributes|selectattr("points_lost")|sort(attribute="points_lost", reverse=True)|list %}
+      <div class="panel">
+        <div class="panel-head"><span class="avatar sm" aria-hidden="true">{{ p.name[0] }}</span><div><b>{{ p.name }}</b></div></div>
+        {% if ok %}
+        <p>{{ t("{name} is {n} points above the pass mark. People with habits like these rarely miss a payment, so the credit stays open.", name=p.name, n=r.score - r.cutoff) }}</p>
+        {% set full = r.attributes|rejectattr("points_lost")|sort(attribute="points", reverse=True)|list %}
+        <p>{{ t("The habits that earned full points:") }}</p>
+        <ul class="lost gained">
+          {% for a in full[:3] %}<li><span>{{ a.label }}<small>{{ a.bin }}</small></span><b class="num">{{ t("+{n} pts", n=a.points) }}</b></li>{% endfor %}
+        </ul>
+        {% if lost %}<p class="muted small">{{ t("Still a few points short on: {habit} ({level}, −{n} pts). Nothing to worry about.", habit=lost[0].label|lower, level=lost[0].bin, n=lost[0].points_lost) }}</p>{% endif %}
+        {% else %}
+        <p>{{ t("{name} is {n} points below the pass mark. The habits that cost the most points {h}:", name=p.name, n=r.cutoff - r.score, h=hint("reasons")) }}</p>
+        <ul class="lost">
+          {% for a in lost[:3] %}<li><span>{{ a.label }}<small>{{ a.bin }}</small></span><b class="num">{{ t("−{n} pts", n=a.points_lost) }}</b></li>{% endfor %}
+        </ul>
+        {% if p.advice %}
+        <p class="why">{{ t("What {name} can do", name=p.name) }}</p>
+        <ul class="habits good">{% for a in p.advice %}<li>{{ t(a) }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% endif %}
+        <div class="panel-actions">
+          <a class="button primary" href="{{ url_for('score', example=p.key) }}">{{ t("Open {name} in Score a customer", name=p.name) }}</a>
+          <a class="button" href="{{ url_for('score_checker', score=r.score) }}">{{ t("What does {score} mean?", score=r.score) }}</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>{{ t("Every habit, side by side") }}</h2>
+    <p class="lede">{{ t("The full points table for both customers. The best possible points for each habit are shown after the slash.") }}</p>
+    <div class="scroll">
+      <table class="stack side-by-side">
+        <thead><tr><th>{{ t("Habit") }}</th>{% for p in people %}<th>{{ p.name }}</th><th class="r">{{ t("Points") }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for a in people[0].result.attributes %}
+        {% set i = loop.index0 %}
+          <tr><td data-l="{{ t('Habit') }}"><b>{{ a.label }}</b></td>
+            {% for p in people %}{% set x = p.result.attributes[i] %}
+            <td data-l="{{ p.name }}">{{ x.value_text }}<br><span class="muted">{{ x.bin }}</span></td>
+            <td data-l="{{ t('Points') }}" class="r num"><span class="pts {{ 'full' if x.points_lost == 0 else 'short' }}">{{ x.points }}</span> <span class="muted">/ {{ x.max_points }}</span></td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+          <tr class="total"><td data-l="{{ t('Habit') }}"><b>{{ t("Score") }}</b></td>{% for p in people %}<td data-l="{{ p.name }}"></td><td data-l="{{ t('Score') }}" class="r num"><b>{{ p.result.score }}</b></td>{% endfor %}</tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap try">
+    <div>
+      <h2>{{ t("Now try it yourself") }}</h2>
+      <p class="lede">{{ t("Open Ben and change last month's payment to “Paid in full”, then score him again to see how much one habit matters.") }}</p>
+    </div>
+    <div class="try-actions">
+      <a class="button primary" href="{{ url_for('score', example='ben') }}">{{ t("Change Ben's habits") }}</a>
+      <a class="button" href="{{ url_for('dashboard') }}">{{ t("See the whole business") }}</a>
+    </div>
+  </div>
+</section>
+</main>
+{% endblock %}

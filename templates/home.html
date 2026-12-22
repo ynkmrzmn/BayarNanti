@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hint with context %}
+{% block title %}{{ t("BayarNanti: a credit risk portfolio project") }}{% endblock %}
+{% block hero %}
+{% set n = "{:,}".format(test_customers) %}
+<header class="band">
+  <div class="wrap">
+    <p class="kicker">{{ t("Portfolio project · credit risk and data science · built on 24,000 real customers") }}</p>
+    <h1>{{ t("Who should keep their BayarNanti credit next month?") }}</h1>
+    <p class="finding">{{ t('Every month, a "buy now, pay later" company has to decide which customers can keep spending on credit. Say yes to too many and unpaid bills wipe out the profit; say yes to too few and good customers walk away. This project builds the tool that makes that decision: fairly, profitably and with a clear reason every time.') }}</p>
+    <div class="hero-actions">
+      <a class="button light" href="{{ url_for('example') }}">{{ t("See a guided example") }}</a>
+      <a class="button ghost" href="{{ url_for('dashboard') }}">{{ t("Try the strategy simulator") }}</a>
+    </div>
+    <div class="figs">
+      <div class="fig"><b>{{ t("{money} profit", money=scorecard.profit|millions(1)) }}</b><span>{{ t("instead of a {money} loss, tested on {n} real customers {h}", money=(-everyone.profit)|millions(1), n=n, h=hint("test")) }}</span></div>
+      <div class="fig"><b>{{ t("{k} in 100", k="%.0f"|format(scorecard.defaults_caught * 100)) }}</b><span>{{ t("customers who would have missed a payment are spotted before it happens") }}</span></div>
+      <div class="fig"><b>{{ t('Every "no"') }}</b><span>{{ t("comes with the reasons behind it, and age and gender are never used") }}</span></div>
+    </div>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+<main>
+<section>
+  <div class="wrap">
+    <h2>{{ t("The problem in one minute") }}</h2>
+    <p class="lede">{{ t("Think of lending money to 100 friends. Most pay you back with a small thank-you; a few never do. The question is who you keep lending to. Below is what each choice would have made or lost on {n} real customers ({symbol}M = millions).", n="{:,}".format(test_customers), symbol=display.symbol) }}</p>
+    <div class="tiles">
+      <div class="tile"><span class="tile-top"><span>{{ t("Lend to everyone") }}</span><span class="chip no">{{ t("Loses money") }}</span></span><b class="num">{{ everyone.profit|millions(1) }}</b><small>{{ t("a loss: the few who never pay back cost more than everyone else earns") }}</small></div>
+      <div class="tile"><span class="tile-top"><span>{{ t("Lend to no one") }}</span><span class="chip no">{{ t("Earns nothing") }}</span></span><b class="num">{{ display.symbol }}0</b><small>{{ t("no risk, but no income either, and good customers leave") }}</small></div>
+      <div class="tile is-current"><span class="tile-top"><span>{{ t("Lend wisely") }}</span><span class="chip ok">{{ t("This project") }}</span></span><b class="num">{{ scorecard.profit|millions(1) }}</b><small>{{ t("a profit: keep lending to the {k} in 100 customers most likely to pay back", k="%.0f"|format(scorecard.approval_rate * 100)) }}</small></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>{{ t("How it works, in four steps") }}</h2>
+    <ol class="steps">
+      <li><b>{{ t("Learn from the past") }}</b><span>{{ t("Look at 24,000 real credit card customers: how they paid over six months, and who missed their next payment.") }}</span></li>
+      <li><b>{{ t("Turn habits into points") }}</b><span>{{ t("Paying on time, paying the full bill and not maxing out the card each earn points. Add them up to get a score {h}.", h=hint("score")) }}</span></li>
+      <li><b>{{ t("Set a pass mark with money maths") }}</b><span>{{ t("One unpaid bill costs about as much as {k} good customers earn, which puts the pass mark at {cutoff} {h}.", k="%.0f"|format(model.policy.lgd / model.policy.margin), cutoff=engine.cutoff, h=hint("cutoff")) }}</span></li>
+      <li><b>{{ t("Explain and check every decision") }}</b><span>{{ t("Customers who are turned down get the reasons {h}, and approval rates are checked across age and gender groups.", h=hint("reasons")) }}</span></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>{{ t("Try it") }}</h2>
+    <p class="lede">{{ t("Each page answers one question. Start with the guided example if you only have two minutes.") }}</p>
+    <div class="tiles explore">
+      <a class="tile" href="{{ url_for('example') }}"><span class="tile-top"><span>{{ t("Guided example") }}</span></span><b>{{ t("Meet Aina and Ben") }}</b><small>{{ t("Two customers, one approved and one turned down, and exactly why") }}</small></a>
+      <a class="tile" href="{{ url_for('dashboard') }}"><span class="tile-top"><span>{{ t("Strategy") }}</span></span><b>{{ t("How strict should we be?") }}</b><small>{{ t("Move the pass mark and watch profit and missed payments change") }}</small></a>
+      <a class="tile" href="{{ url_for('score') }}"><span class="tile-top"><span>{{ t("Score a customer") }}</span></span><b>{{ t("Check one person") }}</b><small>{{ t("Enter six months of history and get a decision with reasons") }}</small></a>
+      <a class="tile" href="{{ url_for('score_checker') }}"><span class="tile-top"><span>{{ t("Score checker") }}</span></span><b>{{ t("What does 538 mean?") }}</b><small>{{ t("Turn any score into a chance of missing a payment") }}</small></a>
+      <a class="tile" href="{{ url_for('batch') }}"><span class="tile-top"><span>{{ t("Batch scoring") }}</span></span><b>{{ t("Check thousands at once") }}</b><small>{{ t("Upload a spreadsheet and download every decision") }}</small></a>
+      <a class="tile" href="{{ url_for('model_page') }}"><span class="tile-top"><span>{{ t("Model") }}</span></span><b>{{ t("See the points table") }}</b><small>{{ t("Every habit and its points, so anyone can check a decision by hand") }}</small></a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>{{ t("Skills this project demonstrates") }}</h2>
+    <div class="skills">
+      <div><h3>{{ t("Data and modelling") }}</h3><p>{{ t("Python, pandas and scikit-learn; cleaning real data; a bank-style credit scorecard {h1} built from scratch; a machine-learning challenger {h2}; testing on customers the model never saw.", h1=hint("scorecard"), h2=hint("ai_model")) }}</p></div>
+      <div><h3>{{ t("Business thinking") }}</h3><p>{{ t("Choosing the pass mark from profit, not accuracy; comparing against a simple rule {h}; showing how interest, tax and costs change the decision.", h=hint("rule")) }}</p></div>
+      <div><h3>{{ t("Responsible lending") }}</h3><p>{{ t("No age or gender in the score; reasons for every decline; a fairness check {h} on who gets approved.", h=hint("fairness")) }}</p></div>
+      <div><h3>{{ t("Engineering") }}</h3><p>{{ t("A Flask web app and JSON API, live currency conversion, strict input checks and security headers, and an automated test suite that checks the app scores exactly like the analysis.") }}</p></div>
+    </div>
+  </div>
+</section>
+</main>
+{% endblock %}

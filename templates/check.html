@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import hint with context %}
+{% block title %}{{ t("Score checker") }} · BayarNanti{% endblock %}
+{% block hero %}
+<header class="band">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="kicker">{{ t("Score checker · scores run from {lo} to {hi}", lo=engine.min_score, hi=engine.max_score) }}</p>
+      <h1>{{ t("What does a score mean?") }}</h1>
+      <p class="finding">{{ t("Type any score {h1} to see the chance that the customer won't pay back next month, and whether it passes the pass mark of {cutoff} {h2}.", h1=hint("score"), cutoff=engine.cutoff, h2=hint("cutoff")) }}</p>
+      <form class="pill-form" method="get" action="{{ url_for('score_checker') }}">
+        <label class="sr" for="check-score">{{ t("Score") }}</label>
+        <input type="number" id="check-score" name="score" min="{{ engine.min_score }}" max="{{ engine.max_score }}" step="1"
+               placeholder="{{ t('Type a score, e.g. 538') }}" value="{{ check.score if check else request.args.get('score', '') }}"
+               {% if check_error %}aria-invalid="true" aria-describedby="check-error"{% endif %}>
+        <button class="primary" type="submit">{{ t("Check") }}</button>
+      </form>
+      {% if check_error %}<p class="hero-err" id="check-error" role="alert">{{ check_error }}</p>{% endif %}
+    </div>
+
+    <div class="glass result-card" aria-live="polite">
+      {% if check %}
+      {% set span = engine.max_score - engine.min_score %}
+      {% set gap = check.points_from_cutoff %}
+      <div class="rc-top"><span>{{ t("Score") }}</span><span class="chip {{ 'ok' if check.decision == 'approve' else 'no' }}">{{ t("✓ Approved") if check.decision == "approve" else t("✕ Declined") }}</span></div>
+      <div class="rc-score num">{{ check.score }}</div>
+      <p class="rc-pd">{{ t("{pct} chance of not paying back next month", pct=('<b class="num">%.1f%%</b>'|format(check.probability_of_default * 100))|safe) }}</p>
+      <div class="gauge">
+        <i style="left:{{ '%.1f'|format((engine.cutoff - engine.min_score) / span * 100) }}%"></i>
+        <u style="left:{{ '%.1f'|format((check.score - engine.min_score) / span * 100) }}%"></u>
+      </div>
+      <div class="gauge-ends"><span>{{ engine.min_score }}</span><span>{{ engine.max_score }}</span></div>
+      <p class="rc-note">
+        {% if gap > 1 %}{{ t("{n} points above the cutoff of {cutoff}, so the customer keeps their credit.", n=gap, cutoff=engine.cutoff) }}
+        {% elif gap == 1 %}{{ t("1 point above the cutoff of {cutoff}, so the customer keeps their credit.", cutoff=engine.cutoff) }}
+        {% elif gap == 0 %}{{ t("Exactly on the cutoff of {cutoff}, so it just passes.", cutoff=engine.cutoff) }}
+        {% elif gap == -1 %}{{ t("1 point below the cutoff of {cutoff}, so the credit is paused.", cutoff=engine.cutoff) }}
+        {% else %}{{ t("{n} points below the cutoff of {cutoff}, so the credit is paused.", n=-gap, cutoff=engine.cutoff) }}{% endif %}
+      </p>
+      {% else %}
+      <div class="rc-top"><span>{{ t("Score") }}</span></div>
+      <div class="rc-score num rc-empty">—</div>
+      <p class="rc-pd">{{ t("Type a score on the left to see what it means.") }}</p>
+      {% endif %}
+    </div>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+<main>
+<section>
+  <div class="wrap">
+    <h2>{{ t("Every 20 points halves the risk") }}</h2>
+    <p class="lede">{{ t("The scorecard is scaled so that each extra 20 points doubles the odds of paying back. These are scores 20 points apart, with the chance of not paying back at each one.") }}</p>
+    <div class="tiles">
+      {% for s in ladder %}
+      <a class="tile{% if check and s.score == check.score %} is-current{% endif %}" href="{{ url_for('score_checker', score=s.score) }}">
+        <span class="tile-top"><span>{{ t("Score {score}", score=s.score) }}</span><span class="chip {{ 'ok' if s.decision == 'approve' else 'no' }}">{{ t("Approved") if s.decision == "approve" else t("Declined") }}</span></span>
+        <b class="num">{{ "%.1f"|format(s.probability_of_default * 100) }}%</b>
+        <small>{% if s.score == engine.min_score %}{{ t("lowest possible score") }}{% elif s.score == engine.max_score %}{{ t("highest possible score") }}{% elif s.points_from_cutoff == 0 %}{{ t("the cutoff") }}{% else %}{{ t("{n} points from the cutoff", n="%+d"|format(s.points_from_cutoff)) }}{% endif %}</small>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>{{ t("Why the pass mark is {cutoff}", cutoff=engine.cutoff) }}</h2>
+    <p class="lede">{{ t("The cutoff comes from money, not from the model: it is the score where a customer stops being worth the risk.") }}</p>
+    {% set p = model.policy %}
+    <div class="tiles">
+      <div class="tile"><span class="tile-top"><span>{{ t("A customer who pays back") }}</span></span><b class="num">+{{ "%.0f"|format(p.margin * 100) }}%</b><small>{{ t("of their balance earned") }}</small></div>
+      <div class="tile"><span class="tile-top"><span>{{ t("A customer who doesn't") }}</span></span><b class="num">−{{ "%.0f"|format(p.lgd * 100) }}%</b><small>{{ t("of their balance lost") }}</small></div>
+      <div class="tile"><span class="tile-top"><span>{{ t("So one bad customer cancels out") }}</span></span><b class="num">{{ "%.0f"|format(p.lgd / p.margin) }}</b><small>{{ t("good customers") }}</small></div>
+      <div class="tile is-current"><span class="tile-top"><span>{{ t("Break-even") }}</span></span><b class="num">{{ "%.0f"|format(p.break_even_pd * 100) }}%</b><small>{{ t("chance of default, which is a score of {cutoff}", cutoff=engine.cutoff) }}</small></div>
+    </div>
+    <p class="note">{{ t('Want to see where a score comes from? <a href="{score}">Score a customer</a> shows the points for every habit; the <a href="{strategy}">Strategy</a> page lets you change the interest, tax and costs and watch the cutoff move.', score=url_for("score"), strategy=url_for("dashboard")) }}</p>
+  </div>
+</section>
+</main>
+{% endblock %}
